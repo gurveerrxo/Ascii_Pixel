@@ -129,6 +129,10 @@ while running:
     clock.tick(fps)
 
     ret, frame = cap.read()
+    if not ret:
+        cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+        ret, frame = cap.read()
+
 
 cap.release()
 pygame.quit()
