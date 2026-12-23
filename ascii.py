@@ -8,13 +8,13 @@ import pygame
 BASE_DIR = Path(__file__).resolve().parent
 #create folder "media" and place and rename your video as "vid.mov"
 VIDEO_PATH = str(BASE_DIR /"media"/ "vid.mov") 
-COLS = 140
+COLS = 280
 ASCII_CHARS = " .:-=+*#%@"
 
 # Initialize pygame
 pygame.init()
 
-font = pygame.font.SysFont("Courier New", 2, bold=True)
+font = pygame.font.SysFont("Courier New", 6, bold=True)
 CELL_W = font.size("A")[0]
 CELL_H = font.get_linesize()
 
