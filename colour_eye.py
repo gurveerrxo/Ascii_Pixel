@@ -50,6 +50,11 @@ running = True
 while running:
 
     for event in pygame.event.get():
+        if event.type == pygame.VIDEORESIZE:
+         win_w = max(event.w, CELL_W * 20)
+         win_h = max(event.h, CELL_H * 10)
+         screen = pygame.display.set_mode((win_w, win_h), pygame.RESIZABLE)
+
         if event.type == pygame.QUIT:
             running = False
 
@@ -59,10 +64,14 @@ while running:
 
     if not ret:
         break
+      # Recompute grid dimensions from the current window size
+        win_w, win_h = screen.get_size()
+        cols = max(win_w // CELL_W, 1)
+        rows = min(max(win_h // CELL_H, 1), int(cols * h / w * CELL_W / CELL_H))
 
     # Resize frame
     small = cv2.resize(
-        frame, (COLS, ROWS),
+        frame, (cols, rows),
         interpolation=cv2.INTER_AREA
     )
 

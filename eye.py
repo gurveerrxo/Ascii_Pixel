@@ -1,11 +1,14 @@
-
 import cv2
 import pygame
 import numpy as np
 import sys
 
-# Settings
-VIDEO_PATH = "eye.mp4"
+#init
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+VIDEO_PATH = BASE_DIR / "eye.mp4"
+
 COLS = 140
 ASCII_CHARS = " .:-=+*#%@"
 
@@ -67,8 +70,6 @@ while running:
 
     if not ret:
         break
-        if not ret:
-        break
 
     # Recompute grid dimensions from the current window size
     win_w, win_h = screen.get_size()
@@ -89,8 +90,8 @@ while running:
     # Convert pixels into ASCII characters
     screen.fill((0, 0, 0))
 
-    for y in range(ROWS):
-        for x in range(COLS):
+    for y in range(rows):
+        for x in range(cols):
 
             brightness = small[y, x]
 

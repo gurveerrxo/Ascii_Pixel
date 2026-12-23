@@ -1,0 +1,6 @@
+# Ignore specific video file types
+*.mp4
+
+# Ignore an entire folder (include the trailing slash)
+videos/
+media/
