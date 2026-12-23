@@ -1,23 +1,28 @@
-import cv2
-import pygame
-import numpy as np
 import sys
-
-#init
 from pathlib import Path
+import cv2
+import numpy as np
+import pygame
 
+# Settings
 BASE_DIR = Path(__file__).resolve().parent
-VIDEO_PATH = BASE_DIR / "eye.mp4"
-
+#create folder "media" and place and rename your video as "vid.mov"
+VIDEO_PATH = str(BASE_DIR /"media"/ "vid.mov") 
 COLS = 140
 ASCII_CHARS = " .:-=+*#%@"
 
 # Initialize pygame
 pygame.init()
 
-font = pygame.font.SysFont("Courier New", 10, bold=True)
+font = pygame.font.SysFont("Courier New", 2, bold=True)
 CELL_W = font.size("A")[0]
 CELL_H = font.get_linesize()
+
+glyphs = {
+    ch: font.render(ch, True, (255, 255, 255))
+    for ch in ASCII_CHARS
+    if ch != " "
+}
 
 # Open video
 cap = cv2.VideoCapture(VIDEO_PATH)
@@ -38,11 +43,16 @@ if not ret:
     sys.exit()
 
 h, w = frame.shape[:2]
+video_ratio = w / h
 
-ROWS = int(COLS * h / w * CELL_W / CELL_H)
+ROWS = max(int(COLS * h / w * CELL_W / CELL_H), 1)
+
+info = pygame.display.Info()
+init_w = min(COLS * CELL_W, info.current_w) if info.current_w > 0 else COLS * CELL_W
+init_h = min(ROWS * CELL_H, info.current_h) if info.current_h > 0 else ROWS * CELL_H
 
 screen = pygame.display.set_mode(
-    (COLS * CELL_W, ROWS * CELL_H),
+    (init_w, init_h),
     pygame.RESIZABLE,
 )
 
@@ -60,7 +70,7 @@ while running:
             win_w = max(event.w, CELL_W * 20)
             win_h = max(event.h, CELL_H * 10)
             screen = pygame.display.set_mode((win_w, win_h), pygame.RESIZABLE)
- 
+
         if event.type == pygame.QUIT:
             running = False
 
@@ -71,42 +81,49 @@ while running:
     if not ret:
         break
 
-    # Recompute grid dimensions from the current window size
     win_w, win_h = screen.get_size()
-    cols = max(win_w // CELL_W, 1)
-    rows = min(max(win_h // CELL_H, 1), int(cols * h / w * CELL_W / CELL_H))
+    max_cols = max(win_w // CELL_W, 1)
+    max_rows = max(win_h // CELL_H, 1)
+
+    grid_ratio_at_max_cols = (max_cols * CELL_W) / (max_rows * CELL_H)
+    if grid_ratio_at_max_cols > video_ratio:
+        rows = max_rows
+        cols = max(int(round(rows * video_ratio * (CELL_H / CELL_W))), 1)
+    else:
+        cols = max_cols
+        rows = max(int(round(cols / video_ratio * (CELL_W / CELL_H))), 1)
+
+    offset_x = (win_w - cols * CELL_W) // 2
+    offset_y = (win_h - rows * CELL_H) // 2
 
     # Convert frame to grayscale
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
 
     # Resize frame
-    small = cv2.resize(gray, (cols, rows))
+    small = cv2.resize(gray, (cols, rows), interpolation=cv2.INTER_AREA)
 
     # Normalize brightness
     small = cv2.normalize(
         small, None, 0, 255, cv2.NORM_MINMAX
     )
 
+    rows, cols = small.shape
+
     # Convert pixels into ASCII characters
     screen.fill((0, 0, 0))
 
     for y in range(rows):
+        py = offset_y + y * CELL_H
+        row = small[y]
         for x in range(cols):
-
-            brightness = small[y, x]
-
-            index = int(brightness / 255 * num_chars)
-
+            brightness = int(row[x])
+            index = brightness * num_chars // 255
             char = ASCII_CHARS[index]
-
-            if char != " ":
-                text = font.render(
-                    char, True, (255, 255, 255)
-                )
-
+            glyph = glyphs.get(char)
+            if glyph is not None:
                 screen.blit(
-                    text,
-                    (x * CELL_W, y * CELL_H)
+                    glyph,
+                    (offset_x + x * CELL_W, py)
                 )
 
     pygame.display.flip()
